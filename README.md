@@ -13,6 +13,7 @@ Control your [Moonside](https://moonside.design) LED lamp via BLE based on Claud
 | **Working** | BEAT2 theme (white/navy) | Prompt submit, tool use |
 | **Idle** | Solid sunset mango | Claude finishes responding, session start |
 | **Needs input** | Solid purple | Permission request, plan approval, question, notification |
+| **Error** | Pulsing red (BEAT2) | A tool call fails (`PostToolUseFailure`) |
 | **Off** | LED off | Session end |
 
 ## Requirements
@@ -58,13 +59,13 @@ Putting them in `~/.claude/moonside_hooks/` means they work across all projects 
 Merge `claude_hooks/settings.json` into `~/.claude/settings.json`. The paths in the config use `$CLAUDE_PROJECT_DIR` — update them to point to `~/.claude/moonside_hooks/` instead:
 
 ```sh
-sed 's|\$CLAUDE_PROJECT_DIR/claude_hooks|~/.claude/moonside_hooks|g' \
+sed 's|\$CLAUDE_PROJECT_DIR/claude_hooks|$HOME/.claude/moonside_hooks|g' \
   claude_hooks/settings.json
 ```
 
-Or just copy the JSON and replace the paths manually. The config hooks into `SessionStart`, `UserPromptSubmit`, `Stop`, `PreToolUse` (all tools), `PostToolUse`, `PermissionRequest`, `Notification`, and `SessionEnd`.
+Use `$HOME`, not `~`: the paths sit inside double quotes in the JSON (`bash "…/moonside_hook.sh"`), and bash does **not** expand a leading `~` inside double quotes — the hook would fail with "No such file or directory". `$HOME` expands correctly inside double quotes.
 
-The daemon includes a debounce to prevent phantom working transitions (e.g. internal prompt suggestions firing PreToolUse shortly after Stop).
+Or just copy the JSON and replace the paths manually. The config hooks into `SessionStart`, `UserPromptSubmit`, `Stop`, `PreToolUse` (all tools), `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `Notification`, and `SessionEnd`.
 
 ### 4. Restart Claude Code
 
@@ -154,6 +155,7 @@ Desktop Ubuntu allows BLE scanning for logged-in users by default (polkit). If r
 | Working | BEAT2 theme (white + navy) |
 | Idle | Solid sunset mango (255, 180, 50) |
 | Input | Solid purple (200, 0, 255) |
+| Error | Pulsing red BEAT2 (255, 0, 0) |
 
 Colors are configured in `moonside_daemon.py`.
 

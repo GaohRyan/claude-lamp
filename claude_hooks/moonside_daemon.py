@@ -3,7 +3,7 @@
 Moonside LED daemon — maintains persistent BLE connection and responds
 to state changes written to /tmp/moonside_state by moonside_hook.sh.
 
-States: working, idle, input, off
+States: working, idle, input, error, off
 """
 
 import asyncio
@@ -34,6 +34,7 @@ LOG_FILE = "/tmp/moonside_daemon.log"
 IDLE_TIMEOUT = 30 * 60  # 30 minutes
 
 WORKING_CMD = "THEME.BEAT2.255,255,255,0,0,140,"
+ERROR_CMD = "THEME.BEAT2.255,0,0,40,0,0,"     # pulsing red — a tool call failed
 
 COLOR_IDLE = build_color_cmd(255, 180, 50)   # sunset mango
 COLOR_INPUT = build_color_cmd(200, 0, 255)   # purple
@@ -127,8 +128,6 @@ async def main():
     client, device = await connect_with_retry(device)
 
     current_state = ""
-    theme_idx = 0
-    last_theme_time = 0.0
     idle_since: float | None = None
 
     try:
@@ -156,6 +155,10 @@ async def main():
                         await send(client, COLOR_INPUT)
                     elif current_state == "working":
                         await send(client, WORKING_CMD)
+                    elif current_state == "error":
+                        await send(client, "LEDON")
+                        await asyncio.sleep(0.3)
+                        await send(client, ERROR_CMD)
                     elif current_state == "off":
                         await send(client, "LEDOFF")
                         break
