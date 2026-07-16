@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Moonside LED hook for Claude Code.
-# Usage: moonside_hook.sh <working|idle|input|off>
+# Usage: moonside_hook.sh <working|idle|input|error|off>
 # Always exits 0 to never block Claude.
 
 set -e

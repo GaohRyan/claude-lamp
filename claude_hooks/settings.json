@@ -178,6 +178,16 @@
         ]
       }
     ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/claude_hooks/moonside_hook.sh\" error"
+          }
+        ]
+      }
+    ],
     "PermissionRequest": [
       {
         "hooks": [

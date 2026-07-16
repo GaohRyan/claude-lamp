@@ -2,6 +2,8 @@
 
 Control your [Moonside](https://moonside.design) LED lamp via BLE based on Claude Code's state. Your lamp becomes a physical status indicator — animated themes while Claude works, green when idle, purple when it needs your input.
 
+> **Fork note** This is a Linux port of [**bobek-balinek/claude-lamp**](https://github.com/bobek-balinek/claude-lamp) by Bobby Bobak (original macOS/CoreBluetooth work). This fork adds BlueZ-based BLE support (tested on Ubuntu 24.04) and a red "error" state. All original copyright is retained — see [LICENSE](LICENSE) (MIT, © Bobby Bobak).
+
 > **WARNING** Author takes no responsibility for the hardware issues that may arise from using this script. You run these scripts at your own risk.
 
 **NOTE** The initial connection handshake with the lamp might take few seconds, please tail the daemon logs to check it all works fine.
@@ -13,6 +15,7 @@ Control your [Moonside](https://moonside.design) LED lamp via BLE based on Claud
 | **Working** | BEAT2 theme (white/navy) | Prompt submit, tool use |
 | **Idle** | Solid sunset mango | Claude finishes responding, session start |
 | **Needs input** | Solid purple | Permission request, plan approval, question, notification |
+| **Error** | Pulsing red (BEAT2) | A tool call fails (`PostToolUseFailure`) |
 | **Off** | LED off | Session end |
 
 ## Requirements
@@ -58,13 +61,13 @@ Putting them in `~/.claude/moonside_hooks/` means they work across all projects 
 Merge `claude_hooks/settings.json` into `~/.claude/settings.json`. The paths in the config use `$CLAUDE_PROJECT_DIR` — update them to point to `~/.claude/moonside_hooks/` instead:
 
 ```sh
-sed 's|\$CLAUDE_PROJECT_DIR/claude_hooks|~/.claude/moonside_hooks|g' \
+sed 's|\$CLAUDE_PROJECT_DIR/claude_hooks|$HOME/.claude/moonside_hooks|g' \
   claude_hooks/settings.json
 ```
 
-Or just copy the JSON and replace the paths manually. The config hooks into `SessionStart`, `UserPromptSubmit`, `Stop`, `PreToolUse` (all tools), `PostToolUse`, `PermissionRequest`, `Notification`, and `SessionEnd`.
+Use `$HOME`, not `~`: the paths sit inside double quotes in the JSON (`bash "…/moonside_hook.sh"`), and bash does **not** expand a leading `~` inside double quotes — the hook would fail with "No such file or directory". `$HOME` expands correctly inside double quotes.
 
-The daemon includes a debounce to prevent phantom working transitions (e.g. internal prompt suggestions firing PreToolUse shortly after Stop).
+Or just copy the JSON and replace the paths manually. The config hooks into `SessionStart`, `UserPromptSubmit`, `Stop`, `PreToolUse` (all tools), `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `Notification`, and `SessionEnd`.
 
 ### 4. Restart Claude Code
 
@@ -154,6 +157,7 @@ Desktop Ubuntu allows BLE scanning for logged-in users by default (polkit). If r
 | Working | BEAT2 theme (white + navy) |
 | Idle | Solid sunset mango (255, 180, 50) |
 | Input | Solid purple (200, 0, 255) |
+| Error | Pulsing red BEAT2 (255, 0, 0) |
 
 Colors are configured in `moonside_daemon.py`.
 
@@ -174,5 +178,6 @@ MIT
 
 ## Acknowledgments
 
+- [Bobby Bobak (bobek-balinek)](https://github.com/bobek-balinek/claude-lamp) — original macOS `claude-lamp` this fork is based on
 - [HomeAssistant](https://community.home-assistant.io/t/integrating-moonside-t1-lighthouse/473578/8)
 - [TheGreyDiamond](https://thegreydiamond.de/blog/2022/10/10/reverse-engineering-moonside-lighthouse/)
