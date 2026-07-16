@@ -24,13 +24,20 @@ fi
 
 # 3. Auto-detect python with bleak
 PYTHON=""
-if python3 -c "import bleak" 2>/dev/null; then
-    PYTHON="python3"
-elif /opt/homebrew/bin/python3 -c "import bleak" 2>/dev/null; then
-    PYTHON="/opt/homebrew/bin/python3"
-elif [ -n "$CONDA_PREFIX" ] && "$CONDA_PREFIX/bin/python3" -c "import bleak" 2>/dev/null; then
-    PYTHON="$CONDA_PREFIX/bin/python3"
-fi
+for candidate in \
+    python3 \
+    "$(dirname "$0")/venv/bin/python3" \
+    /opt/homebrew/bin/python3 \
+    /usr/bin/python3 \
+    "${CONDA_PREFIX:+$CONDA_PREFIX/bin/python3}" \
+    "$HOME/miniconda3/bin/python3" \
+    "$HOME/anaconda3/bin/python3"; do
+    [ -n "$candidate" ] || continue
+    if "$candidate" -c "import bleak" 2>/dev/null; then
+        PYTHON="$candidate"
+        break
+    fi
+done
 
 if [ -z "$PYTHON" ]; then
     echo "[moonside] No python with bleak found, skipping" >> /tmp/moonside_daemon.log

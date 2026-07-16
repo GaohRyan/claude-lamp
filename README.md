@@ -17,7 +17,7 @@ Control your [Moonside](https://moonside.design) LED lamp via BLE based on Claud
 
 ## Requirements
 
-- macOS (BLE via CoreBluetooth)
+- macOS (BLE via CoreBluetooth) or Linux (BLE via BlueZ — tested on Ubuntu 24.04)
 - Python 3.10+
 - [bleak](https://github.com/hbldh/bleak) (`pip install bleak`)
 - [Claude Code](https://docs.anthropic.com/en/docs/claude-code)
@@ -27,8 +27,20 @@ Control your [Moonside](https://moonside.design) LED lamp via BLE based on Claud
 
 ### 1. Install bleak
 
+macOS:
+
 ```sh
 pip install bleak
+```
+
+Linux (Ubuntu 24.04): Python is externally managed (PEP 668), so either install the distro package or use a venv inside the hooks directory (the hook script auto-detects it):
+
+```sh
+sudo apt install python3-bleak
+# — or —
+mkdir -p ~/.claude/moonside_hooks
+python3 -m venv ~/.claude/moonside_hooks/venv
+~/.claude/moonside_hooks/venv/bin/pip install bleak
 ```
 
 ### 2. Copy scripts
@@ -58,7 +70,7 @@ The daemon includes a debounce to prevent phantom working transitions (e.g. inte
 
 Open a new Claude Code session. The daemon auto-discovers your lamp by name — no address configuration needed.
 
-> **Multiple lamps?** Set `MOONSIDE_MAC` to pin a specific device. Run `python3 moonside_ble.py scan` to list devices. On macOS, addresses are UUIDs (not MAC addresses).
+> **Multiple lamps?** Set `MOONSIDE_MAC` to pin a specific device. Run `python3 moonside_ble.py scan` to list devices. On macOS, addresses are UUIDs (not MAC addresses); on Linux they are real MAC addresses.
 
 ## Architecture
 
@@ -120,7 +132,20 @@ rm -f /tmp/moonside_daemon.pid /tmp/moonside_state
 ```
 
 **bleak not found:**
-The hook auto-detects python from `python3`, `/opt/homebrew/bin/python3`, and `$CONDA_PREFIX/bin/python3`. Make sure one of them has bleak installed.
+The hook auto-detects python from `python3`, a `venv/` inside the hooks directory, `/opt/homebrew/bin/python3`, `/usr/bin/python3`, `$CONDA_PREFIX/bin/python3`, and `~/miniconda3` / `~/anaconda3`. Make sure one of them has bleak installed.
+
+**Linux: BLE scan finds nothing / permission errors:**
+```sh
+# Bluetooth adapter must be powered on
+bluetoothctl power on
+
+# Adapter soft-blocked?
+rfkill unblock bluetooth
+
+# BlueZ service running?
+systemctl status bluetooth
+```
+Desktop Ubuntu allows BLE scanning for logged-in users by default (polkit). If running headless, add your user to the `bluetooth` group or adjust the D-Bus policy.
 
 ## Default colors
 
